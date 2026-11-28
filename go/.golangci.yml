@@ -1,0 +1,124 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  default: standard
+  enable:
+    - depguard
+    - errorlint
+    - gosec
+    - revive
+    - bodyclose
+    - copyloopvar
+    - errname
+    - exhaustive
+    - gocritic
+    - misspell
+    - nilerr
+    - nolintlint
+    - perfsprint
+    - predeclared
+    - unconvert
+    - unparam
+    - whitespace
+  settings:
+    depguard:
+      rules:
+        domain-pure:
+          files:
+            - "**/internal/domain/*.go"
+            - "!$test"
+          list-mode: strict
+          allow:
+            - $gostd
+          deny:
+            - pkg: os
+              desc: domain must not do I/O
+            - pkg: io
+              desc: domain must not do I/O
+            - pkg: io/fs
+              desc: domain must not do I/O
+            - pkg: io/ioutil
+              desc: domain must not do I/O
+            - pkg: bufio
+              desc: domain must not do I/O
+            - pkg: net
+              desc: domain must not use the network
+            - pkg: net/http
+              desc: domain must not use the network
+            - pkg: database/sql
+              desc: persistence goes through a port
+            - pkg: encoding/json
+              desc: serialisation belongs to adapters
+            - pkg: os/exec
+              desc: domain must not spawn processes
+            - pkg: time
+              desc: use the Clock port
+            - pkg: math/rand
+              desc: use the Rand port
+            - pkg: math/rand/v2
+              desc: use the Rand port
+            - pkg: crypto/rand
+              desc: use the Rand port
+            - pkg: sync
+              desc: the domain is single-threaded
+            - pkg: github.com/federiconbaez/cortex9-forge-template/go/internal
+              desc: domain must not depend on other layers
+        app-no-adapters:
+          files:
+            - "**/internal/app/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/federiconbaez/cortex9-forge-template/go/internal/adapters
+              desc: application depends on ports, not adapters
+            - pkg: os
+              desc: application does no I/O directly
+            - pkg: io
+              desc: application does no I/O directly
+            - pkg: net
+              desc: application does no I/O directly
+            - pkg: time
+              desc: use the Clock port
+            - pkg: math/rand
+              desc: use the Rand port
+            - pkg: crypto/rand
+              desc: use the Rand port
+        sim-deterministic:
+          files:
+            - "**/sim/*.go"
+            - "!$test"
+          deny:
+            - pkg: os
+              desc: the simulator does no I/O
+            - pkg: net
+              desc: the simulator does no I/O
+            - pkg: time
+              desc: only the virtual clock exists in the simulator
+            - pkg: math/rand
+              desc: use the seeded sim.Rand
+            - pkg: crypto/rand
+              desc: use the seeded sim.Rand
+            - pkg: sync
+              desc: the simulation core is single-threaded
+            - pkg: github.com/federiconbaez/cortex9-forge-template/go/internal
+              desc: the harness is reusable and must not know the example
+    gosec:
+      excludes:
+        - G115 # integer conversions between tick/seed types are intentional
+    staticcheck:
+      checks: ["all", "-ST1000", "-ST1003"]
+    revive:
+      rules:
+        - name: exported
+    exhaustive:
+      default-signifies-exhaustive: true
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam]
+formatters:
+  enable:
+    - gofmt
+    - goimports
