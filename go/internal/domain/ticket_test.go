@@ -150,7 +150,14 @@ func TestNewTicketIDAlwaysParsesProperty(t *testing.T) {
 }
 
 func FuzzParseTicketID(f *testing.F) {
-	for _, s := range []string{"", "00000000000000aa", "../../etc/passwd", "ABCDEF0123456789", "ffffffffffffffff\x00"} {
+	seeds := []string{
+		"",
+		"00000000000000aa",
+		"../../etc/shadow",
+		"ABCDEF0123456789",
+		"ffffffffffffffff\x00",
+	}
+	for _, s := range seeds {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {

@@ -1,0 +1,5 @@
+# Falso positivo verificado a mano: el commit 8e35bb0 tiene una lista de semillas de fuzz
+# con la cadena "ABCDEF0123456789" junto a una ruta; la regla generic-api-key la toma por
+# una clave. No es un secreto. La linea ya se reescribio en el arbol actual; esta entrada
+# solo cubre el historial publicado, que no se reescribe sin el OK de Federico.
+8e35bb01d63a09607619c2bb825f502276436d8c:go/internal/domain/ticket_test.go:generic-api-key:153

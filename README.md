@@ -77,12 +77,15 @@ Todos los números salen de correr los comandos de abajo; no hay estimaciones.
   formato de commit, la identidad de autor/committer, gitleaks y el grep.
 - **El guard de commits y su autotest listan los nombres que prohíben**, así que esas
   dos líneas existen en el repo por necesidad.
+- `.gitleaksignore` tiene una entrada: un falso positivo verificado (la cadena `ABCDEF0123456789`
+  en una lista de semillas de fuzz, commit `8e35bb0`). Se reescribió la línea en el árbol actual;
+  la entrada cubre solo el historial, que no se reescribe sin el OK de Federico.
 - Los hooks exigen `gitleaks` instalado; si falta, el commit falla a propósito.
 - El estado del CI en `main` no está garantizado por este README: mirá el badge.
 
 ## Cómo reproducirlo
 
-Requisitos: Go 1.24+, golangci-lint v2.15, staticcheck 2026.2, gitleaks 8.21+,
+Requisitos: Go 1.24+, golangci-lint v2.15, staticcheck 2026.2, gitleaks 8.30.1 (la versión que fija CI; la 8.21 no detectó un falso positivo que la 8.30 sí),
 JDK 21, Maven 3.9 y make. Los reintentos de descarga de Maven están en
 `java/.mvn/maven.config`.
 
