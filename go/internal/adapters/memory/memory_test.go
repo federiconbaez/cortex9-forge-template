@@ -9,7 +9,7 @@ import (
 )
 
 func TestRepoContract(t *testing.T) {
-	contract.RunRepository(t, func(*testing.T) domain.TicketRepository { return memory.NewRepo() })
+	contract.RunRepository(t, func(*testing.T) domain.TicketRepository { return memory.NewRepo() }, nil)
 }
 
 func TestManualClock(t *testing.T) {

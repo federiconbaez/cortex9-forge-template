@@ -12,30 +12,54 @@ import (
 	"github.com/federiconbaez/cortex9-forge-template/go/internal/domain"
 )
 
-func newRepo(t *testing.T) *filestore.Repo {
+func openAt(t *testing.T, dir string) *filestore.Repo {
 	t.Helper()
-	r, err := filestore.New(filepath.Join(t.TempDir(), "tickets"))
+	r, err := filestore.New(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = r.Close() })
 	return r
 }
 
+func newRepo(t *testing.T) *filestore.Repo {
+	t.Helper()
+	return openAt(t, filepath.Join(t.TempDir(), "tickets"))
+}
+
 func TestRepoContract(t *testing.T) {
-	contract.RunRepository(t, func(t *testing.T) domain.TicketRepository { return newRepo(t) })
+	dirs := map[domain.TicketRepository]string{}
+	contract.RunRepository(t,
+		func(t *testing.T) domain.TicketRepository {
+			r := newRepo(t)
+			dirs[r] = filestore.Dir(r)
+			return r
+		},
+		func(t *testing.T, prev domain.TicketRepository) domain.TicketRepository {
+			old, ok := prev.(*filestore.Repo)
+			if !ok {
+				t.Fatalf("unexpected repository type %T", prev)
+			}
+			dir := dirs[prev]
+			if err := old.Close(); err != nil {
+				t.Fatal(err)
+			}
+			return openAt(t, dir)
+		})
 }
 
 func TestSurvivesReopen(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "d")
-	r1, _ := filestore.New(dir)
+	r1 := openAt(t, dir)
 	tk, _ := domain.Issue("00000000000000cc", "ana", 5, 60)
 	if err := r1.Create(tk); err != nil {
 		t.Fatal(err)
 	}
-	r2, err := filestore.New(dir)
-	if err != nil {
+	if err := r1.Close(); err != nil {
 		t.Fatal(err)
 	}
+	r2 := openAt(t, dir)
+	var err error
 	got, err := r2.Get(tk.ID)
 	if err != nil || got != tk {
 		t.Fatalf("got %+v, %v", got, err)
@@ -53,8 +77,12 @@ func TestNoTempFilesLeftBehind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(files) != 1 || files[0].Name() != "00000000000000dd.json" {
-		t.Fatalf("unexpected files: %v", files)
+	var names []string
+	for _, f := range files {
+		names = append(names, f.Name())
+	}
+	if len(names) != 2 || names[0] != ".lock" || names[1] != "00000000000000dd.json" {
+		t.Fatalf("unexpected files: %v", names)
 	}
 }
 
@@ -123,6 +151,14 @@ func TestEncodeDecodeRoundTripProperty(t *testing.T) {
 	}
 	if err := quick.Check(prop, &quick.Config{MaxCount: 500}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestRedeemedInTheSameSecondAsIssuedIsValid(t *testing.T) {
+	b := []byte(`{"id":"00000000000000aa","owner":"ana","issued_at":5,"expires_at":10,"redeemed":true,"redeemed_at":5}`)
+	tk, err := filestore.Decode(b)
+	if err != nil || !tk.Redeemed || tk.RedeemedAt != 5 {
+		t.Fatalf("got %+v, %v", tk, err)
 	}
 }
 

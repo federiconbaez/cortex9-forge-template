@@ -148,6 +148,7 @@ func TestServiceBehavesTheSameOnFakeAndFileStore(t *testing.T) {
 		if err != nil {
 			return false
 		}
+		defer func() { _ = fs.Close() }()
 		run := func(repo domain.TicketRepository) []string {
 			clock := &memory.ManualClock{T: 5000}
 			svc := app.NewService(repo, clock, &memory.SplitMix{State: seed})

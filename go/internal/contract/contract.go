@@ -21,8 +21,14 @@ func ticket(t *testing.T, id string) domain.Ticket {
 	return tk
 }
 
-// RunRepository runs the whole contract against repositories from f.
-func RunRepository(t *testing.T, f Factory) {
+// Reopen simulates a restart of a persistent adapter: it closes prev and
+// returns a new repository over the same storage. Non-persistent adapters pass nil.
+type Reopen func(t *testing.T, prev domain.TicketRepository) domain.TicketRepository
+
+// RunRepository runs the whole contract against repositories from f. Factories
+// that open resources should register their release with t.Cleanup. When
+// reopen is not nil the durability cases run too.
+func RunRepository(t *testing.T, f Factory, reopen Reopen) {
 	t.Helper()
 	const id = "00000000000000aa"
 	cases := []struct {
@@ -111,6 +117,36 @@ func RunRepository(t *testing.T, f Factory) {
 				t.Fatal("updating one ticket changed another")
 			}
 		}},
+	}
+	if reopen != nil {
+		cases = append(cases, struct {
+			name string
+			run  func(t *testing.T, r domain.TicketRepository)
+		}{"created and updated tickets survive a reopen", func(t *testing.T, r domain.TicketRepository) {
+			a, b := ticket(t, "00000000000000a1"), ticket(t, "00000000000000b2")
+			for _, tk := range []domain.Ticket{a, b} {
+				if err := r.Create(tk); err != nil {
+					t.Fatal(err)
+				}
+			}
+			redeemed, err := a.Redeem(1001)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := r.Update(redeemed); err != nil {
+				t.Fatal(err)
+			}
+			r = reopen(t, r)
+			if got, err := r.Get(a.ID); err != nil || got != redeemed {
+				t.Fatalf("a after reopen: %+v, %v", got, err)
+			}
+			if got, err := r.Get(b.ID); err != nil || got != b {
+				t.Fatalf("b after reopen: %+v, %v", got, err)
+			}
+			if err := r.Create(a); !errors.Is(err, domain.ErrDuplicateID) {
+				t.Fatalf("duplicate after reopen: %v", err)
+			}
+		}})
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { c.run(t, f(t)) })
