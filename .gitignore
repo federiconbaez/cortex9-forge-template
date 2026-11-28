@@ -1,0 +1,10 @@
+# build outputs
+java/target/
+go/*.out
+go/coverage.*
+*.test
+# jqwik / editors
+.jqwik-database
+.idea/
+.vscode/
+*.swp
