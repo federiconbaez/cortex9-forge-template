@@ -57,7 +57,7 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: go
@@ -84,6 +84,12 @@ jobs:
         run: |
           go test -count=1 -coverprofile=coverage.out ./...
           go tool cover -func=coverage.out | tail -1 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: mutation (gremlins, pinned, deterministic; threshold in the Makefile)
+        working-directory: .
+        run: |
+          go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.5.1
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          make mutation-go GREMLINS_VERSION=v0.5.1
       - name: fuzz (short)
         run: |
           for p in ./internal/domain:FuzzParseTicketID ./internal/adapters/filestore:FuzzDecode ./sim:FuzzParseTrace ./sim:FuzzParseFaultPlan; do

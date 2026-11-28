@@ -8,3 +8,4 @@ go/coverage.*
 .idea/
 .vscode/
 *.swp
+go/.mutation/
